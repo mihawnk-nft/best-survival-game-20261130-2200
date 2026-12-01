@@ -23,22 +23,34 @@ node serve.ts
 | --- | ------ |
 | WASD / arrows | Move |
 | E (hold) | Gather wood, stone, berries |
-| F | Attack with axe / spear |
-| C | Craft menu (campfire, wall, shelter, spear, torch) — or click, or keys 1–5 |
-| Q | Eat a berry (+hunger, +health) |
+| F | Attack with axe / spear / golok |
+| G | Shoot an arrow (needs the bow) |
+| C | Craft menu (campfire, wall, shelter, spear, torch, bow, arrows, golok) — or click, or keys 1–8 |
+| Q | Eat a berry or meat (+hunger, +health; meat restores more) |
 | P / Esc | Pause |
 | M | Mute |
 
+On a phone, the same controls appear on screen: a virtual joystick (left
+thumb) plus big action buttons (right thumb) — Gather, Attack, Shoot,
+Craft, Eat. No keyboard needed.
+
 ## The loop
 
-- **Day** — chop pines, mine rocks, pick berries. Hunger drains; berries feed you.
+- **Day** — chop pines, mine rocks, pick berries. Hunger drains; berries and
+  meat feed you. **Wild boars** roam by day: they paw the ground first
+  (watch the red warning line), then charge in a straight line — dodge
+  sideways. **Duskwood bears** lumber around day and night; they only attack
+  when you come close, but one swipe hurts a lot.
 - **Dusk** — spend what you gathered: a **campfire** keeps you warm, heals you
   and pushes wolves back; a **wall** blocks them; a **shelter** shields you
-  from rain and cold; a **spear** hits twice as hard; a **torch** lights your way.
-- **Night** — the **Gloomfangs** hunt. Fight them off or fall back to the fire.
-  Survive to dawn and the day counter ticks up.
+  from rain and cold; a **spear** hits twice as hard; a **golok** swings
+  faster and wider; a **bow** lets you hunt from a distance; a **torch**
+  lights your way.
+- **Night** — the **Gloomfangs** hunt, and the bears are still out. Fight
+  them off or fall back to the fire. Slain predators drop **meat** — eat it
+  with Q for a big hunger refill. Survive to dawn and the day counter ticks up.
 - **Weather** — rain and fog roll in on their own; the fire crackles, the wind
-  hums, the wolves howl — all synthesized live with WebAudio.
+  hums, the wolves howl, the bear growls — all synthesized live with WebAudio.
 
 ## Layout
 

@@ -5,9 +5,9 @@
 // same frame. No state is faked: the scenes are reached by playing.
 import { PLAYER } from './config.js';
 import { updatePlayer } from './player.js';
-import { spawnWolf, updateWolves } from './enemies.js';
+import { spawnBear, spawnBoar, spawnWolf, updateBears, updateBoars, updateWolves } from './enemies.js';
 import { craftRecipe, RECIPES, canAfford } from './crafting.js';
-import { nearestNode, nearestNodeOfKind, updateWorld } from './world.js';
+import { isWalkable, nearestNode, nearestNodeOfKind, updateWorld } from './world.js';
 import { updateToasts } from './items.js';
 import { SCREEN_PLAY } from './render.js';
 
@@ -231,6 +231,61 @@ export function stageShot(name, game) {
   world.weather = 'clear';
   world.weatherTimer = 9999;
 
+  // New scenes: 'beasts' shows the bear + boars in daylight; 'craft'
+  // opens the craft menu with the new recipes affordable.
+  if (name === 'beasts') {
+    // Bright day with the new predators in frame: a bear closing in and a
+    // boar pawing the ground before its charge. The player holds the bow.
+    playUntilBuilt(game, 0.3);
+    world.timeOfDay = 0.25;
+    player.hasBow = true;
+    player.hasGolok = true;
+    player.inventory.arrow = 12;
+    spawnBear(game.pack, world, player);
+    spawnBoar(game.pack, world, player);
+    spawnBoar(game.pack, world, player);
+    const bear = game.pack.bears[0];
+    const boar = game.pack.boars[0];
+    const boar2 = game.pack.boars[1];
+    // Pull them into frame, near the player, on walkable ground.
+    if (bear && isWalkable(world, player.x + 220, player.y - 90, 22)) {
+      bear.x = player.x + 220;
+      bear.y = player.y - 90;
+      bear.aggro = true;
+      bear.aggroFlash = 1.2;
+    }
+    if (boar && isWalkable(world, player.x - 190, player.y + 60, 14)) {
+      boar.x = player.x - 190;
+      boar.y = player.y + 60;
+      boar.state = 'telegraph';
+      boar.stateTimer = 999;
+      boar.faceLeft = false;
+    }
+    if (boar2 && isWalkable(world, player.x + 120, player.y + 130, 14)) {
+      boar2.x = player.x + 120;
+      boar2.y = player.y + 130;
+    }
+    idleSeconds(game, 0.1, 0.25);
+    // The idle step advances the boar state machine; re-freeze the telegraph.
+    if (boar) {
+      boar.state = 'telegraph';
+      boar.stateTimer = 999;
+    }
+    if (bear) bear.aggroFlash = 1.2;
+    return { screen: SCREEN_PLAY };
+  }
+  if (name === 'craft') {
+    // Craft menu open with the new recipes affordable and visible.
+    playUntilBuilt(game, 0.3);
+    world.timeOfDay = 0.3;
+    player.inventory.wood = 14;
+    player.inventory.stone = 10;
+    player.inventory.berry = 5;
+    game.craftOpen = true;
+    idleSeconds(game, 0.1, 0.3);
+    game.craftOpen = true;
+    return { screen: SCREEN_PLAY };
+  }
   if (name === 'cover') {
     // A full base at dusk: fire, wall and shelter built, spear in hand, and
     // two Gloomfangs closing in as the light dies.

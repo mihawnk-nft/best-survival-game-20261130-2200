@@ -3,7 +3,7 @@
 // Sprites are SDF-style compositions (sprite-design) pre-rendered once to
 // offscreen canvases at boot; tiles use blob autotile edges (codeart2d
 // Wang/blob) + bayer2 dither per tile, so no square seams show.
-import { COLORS, GRASS_VARIANTS, OUTLINE, RAMP, VIEW, WORLD } from './config.js';
+import { BEAR, BOAR, COLORS, GRASS_VARIANTS, OUTLINE, RAMP, VIEW, WORLD } from './config.js';
 import { TILE_DIRT, TILE_FOREST, TILE_GRASS, TILE_SAND, TILE_WATER, daylight } from './world.js';
 import { fxDraw, fxShakeOffset } from './fx.js';
 
@@ -281,12 +281,173 @@ function buildBushSprite() {
   return c;
 }
 
+function buildBearSprite() {
+  // Big, hunched, dark brown: a body with a shoulder hump, a broad head
+  // with a grey muzzle, small round ears, heavy paws. ~120x96.
+  const c = makeCanvas(120, 96);
+  const ctx = c.getContext('2d');
+  const cx = 60;
+  // Legs + paws (behind the body).
+  ctx.fillStyle = RAMP.bear[0];
+  for (const lx of [cx - 26, cx - 8, cx + 10, cx + 28]) {
+    roundRectPath(ctx, lx - 7, 62, 14, 26, 6);
+    ctx.fill();
+  }
+  ctx.fillStyle = RAMP.bear[3];
+  for (const lx of [cx - 26, cx - 8, cx + 10, cx + 28]) {
+    ctx.beginPath();
+    ctx.ellipse(lx, 88, 7, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Body: hunched ellipse, ramp-shaded dark bottom -> lit hump.
+  const bg = ctx.createLinearGradient(cx, 12, cx, 78);
+  bg.addColorStop(0, RAMP.bear[2]);
+  bg.addColorStop(0.55, RAMP.bear[1]);
+  bg.addColorStop(1, RAMP.bear[0]);
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.ellipse(cx, 52, 40, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Shoulder hump.
+  const hg = ctx.createRadialGradient(cx - 6, 22, 4, cx, 28, 24);
+  hg.addColorStop(0, RAMP.bear[2]);
+  hg.addColorStop(1, RAMP.bear[1]);
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.ellipse(cx - 4, 28, 22, 15, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Head: broad, with a grey muzzle and a dark nose.
+  const headG = ctx.createRadialGradient(cx + 32, 26, 3, cx + 36, 32, 18);
+  headG.addColorStop(0, RAMP.bear[2]);
+  headG.addColorStop(1, RAMP.bear[1]);
+  ctx.fillStyle = headG;
+  ctx.beginPath();
+  ctx.arc(cx + 36, 32, 17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // Ears.
+  ctx.fillStyle = RAMP.bear[1];
+  circle(ctx, cx + 24, 18, 6, RAMP.bear[1]);
+  circle(ctx, cx + 46, 16, 6, RAMP.bear[1]);
+  ctx.fillStyle = RAMP.bear[3];
+  circle(ctx, cx + 24, 18, 2.5, RAMP.bear[3]);
+  circle(ctx, cx + 46, 16, 2.5, RAMP.bear[3]);
+  // Muzzle + nose + eye.
+  ctx.fillStyle = '#8d8578';
+  ctx.beginPath();
+  ctx.ellipse(cx + 46, 38, 9, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  circle(ctx, cx + 53, 34, 3.5, '#14101f');
+  circle(ctx, cx + 36, 28, 2.4, '#14101f');
+  // Back bristle strokes.
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 30 + i * 12, 30 + (i % 2) * 6);
+    ctx.lineTo(cx - 26 + i * 12, 22 + (i % 2) * 6);
+    ctx.stroke();
+  }
+  return c;
+}
+
+function buildBoarSprite() {
+  // Low, long, bristly: dark hide, a bristle ridge, a long snout with
+  // white tusks, small legs, a thin tail. ~84x56.
+  const c = makeCanvas(84, 56);
+  const ctx = c.getContext('2d');
+  const cx = 42;
+  // Legs.
+  ctx.strokeStyle = RAMP.boar[0];
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  for (const lx of [cx - 20, cx - 6, cx + 8, cx + 22]) {
+    ctx.beginPath();
+    ctx.moveTo(lx, 34);
+    ctx.lineTo(lx, 48);
+    ctx.stroke();
+  }
+  // Tail.
+  ctx.strokeStyle = RAMP.boar[0];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 32, 30);
+  ctx.quadraticCurveTo(cx - 40, 26, cx - 38, 18);
+  ctx.stroke();
+  // Body: long low ellipse, ramp-shaded.
+  const bg = ctx.createLinearGradient(cx, 12, cx, 44);
+  bg.addColorStop(0, RAMP.boar[2]);
+  bg.addColorStop(0.6, RAMP.boar[1]);
+  bg.addColorStop(1, RAMP.boar[0]);
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.ellipse(cx, 30, 32, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // Bristle ridge along the back.
+  ctx.strokeStyle = RAMP.boar[0];
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 6; i += 1) {
+    const bx = cx - 22 + i * 9;
+    ctx.beginPath();
+    ctx.moveTo(bx, 18 - (i % 2));
+    ctx.lineTo(bx + 2, 10 - (i % 2));
+    ctx.stroke();
+  }
+  // Head + long snout.
+  const headG = ctx.createRadialGradient(cx + 28, 24, 2, cx + 30, 28, 12);
+  headG.addColorStop(0, RAMP.boar[2]);
+  headG.addColorStop(1, RAMP.boar[1]);
+  ctx.fillStyle = headG;
+  ctx.beginPath();
+  ctx.arc(cx + 30, 28, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // Snout + nose.
+  ctx.fillStyle = RAMP.boar[2];
+  ctx.beginPath();
+  ctx.moveTo(cx + 38, 26);
+  ctx.lineTo(cx + 48, 30);
+  ctx.lineTo(cx + 38, 34);
+  ctx.closePath();
+  ctx.fill();
+  circle(ctx, cx + 47, 30, 2.2, '#14101f');
+  // Ear + eye.
+  ctx.fillStyle = RAMP.boar[0];
+  ctx.beginPath();
+  ctx.moveTo(cx + 24, 20);
+  ctx.lineTo(cx + 28, 12);
+  ctx.lineTo(cx + 32, 20);
+  ctx.closePath();
+  ctx.fill();
+  circle(ctx, cx + 32, 25, 2, '#14101f');
+  // Tusks: two white upward curves.
+  ctx.strokeStyle = '#f2ead8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx + 40, 36);
+  ctx.quadraticCurveTo(cx + 44, 30, cx + 42, 26);
+  ctx.stroke();
+  return c;
+}
+
 function sprites() {
   if (!spriteCache) {
     spriteCache = {
       trees: [buildTreeSprite(0), buildTreeSprite(1), buildTreeSprite(2)],
       rocks: [buildRockSprite(0), buildRockSprite(1)],
       bush: buildBushSprite(),
+      bear: buildBearSprite(),
+      boar: buildBoarSprite(),
     };
   }
   return spriteCache;
@@ -504,7 +665,21 @@ function drawPlayer(ctx, player, timeSeconds) {
   ctx.fill();
   ctx.fillStyle = '#ffd23e';
   ctx.fillRect(x - 7, y - 31 + bob, 14, 2.5);
-  // Spear in hand when crafted; axe otherwise — swings with attackTimer.
+  // Weapon in hand: golok (wide curved blade) > spear > axe — swings with
+  // attackTimer. A crafted bow rides on the back.
+  if (player.hasBow) {
+    ctx.strokeStyle = '#8a5f33';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x - player.facing * 4, y - 2 + bob, 13, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - player.facing * 4 - 12, y - 2 + bob - 4);
+    ctx.lineTo(x - player.facing * 4 + 12, y - 2 + bob - 4);
+    ctx.stroke();
+  }
   ctx.save();
   ctx.translate(x + player.facing * 14, y - 6 + bob);
   ctx.rotate(player.facing * 0.5 + (player.attackTimer > 0 ? -1.1 * player.facing : 0));
@@ -518,20 +693,39 @@ function drawPlayer(ctx, player, timeSeconds) {
   ctx.moveTo(0, 12);
   ctx.lineTo(0, -20);
   ctx.stroke();
-  ctx.fillStyle = '#d8d8de';
-  ctx.beginPath();
-  ctx.moveTo(0, -29);
-  ctx.lineTo(-4.5, -18);
-  ctx.lineTo(4.5, -18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.beginPath();
-  ctx.moveTo(0, -29);
-  ctx.lineTo(-2, -19);
-  ctx.lineTo(0, -19);
-  ctx.closePath();
-  ctx.fill();
+  if (player.hasGolok) {
+    // Golok: a wide, slightly curved blade.
+    ctx.fillStyle = '#d8d8de';
+    ctx.beginPath();
+    ctx.moveTo(0, -30);
+    ctx.quadraticCurveTo(7, -24, 5, -14);
+    ctx.lineTo(-3, -14);
+    ctx.quadraticCurveTo(-5, -22, 0, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.moveTo(0, -30);
+    ctx.quadraticCurveTo(4, -24, 3, -15);
+    ctx.lineTo(0, -15);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#d8d8de';
+    ctx.beginPath();
+    ctx.moveTo(0, -29);
+    ctx.lineTo(-4.5, -18);
+    ctx.lineTo(4.5, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.moveTo(0, -29);
+    ctx.lineTo(-2, -19);
+    ctx.lineTo(0, -19);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -628,6 +822,104 @@ function drawWolf(ctx, wolf, timeSeconds) {
   circle(ctx, x + dir * 20, y - 7 + run * 0.3, 2.4, COLORS.wolfEye);
   ctx.restore();
   ctx.restore();
+}
+
+/** The Duskwood bear: huge, hunched, slow. A red "!" flashes above it the
+ * moment it notices the player. */
+function drawBear(ctx, bear, timeSeconds) {
+  const x = bear.x;
+  const y = bear.y;
+  const dir = bear.faceLeft ? -1 : 1;
+  const blink = bear.hurtTimer > 0 && Math.floor(timeSeconds * 16) % 2 === 0;
+  const lumber = Math.sin(timeSeconds * 5 + bear.phase) * 2;
+  ctx.save();
+  if (blink) ctx.globalAlpha = 0.5;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 14, 34, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y + lumber * 0.3);
+  ctx.scale(dir, 1);
+  ctx.drawImage(sprites().bear, -60, -78);
+  ctx.restore();
+  if (bear.aggroFlash > 0) {
+    const bob = Math.sin(timeSeconds * 10) * 3;
+    ctx.fillStyle = '#ff6b5e';
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', x, y - 84 + bob);
+  }
+  ctx.restore();
+}
+
+/** The wild boar: low and bristly. While it paws the ground (telegraph) a
+ * red "!" and a dashed charge line show exactly where it is about to run. */
+function drawBoar(ctx, boar, timeSeconds) {
+  const x = boar.x;
+  const y = boar.y;
+  const dir = boar.faceLeft ? -1 : 1;
+  const blink = boar.hurtTimer > 0 && Math.floor(timeSeconds * 16) % 2 === 0;
+  const telegraph = boar.state === 'telegraph';
+  const pawing = telegraph ? Math.sin(timeSeconds * 22) * 2.5 : Math.sin(timeSeconds * 9 + boar.phase) * 1.5;
+  ctx.save();
+  if (blink) ctx.globalAlpha = 0.5;
+  if (telegraph) {
+    // Pulsing danger ring + the charge line, so the dodge is readable.
+    const pulse = 0.5 + Math.sin(timeSeconds * 12) * 0.3;
+    ctx.strokeStyle = 'rgba(255,70,60,' + pulse.toFixed(2) + ')';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 10, 30, 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const tx = x + (boar.chargeX || (boar.faceLeft ? -1 : 1)) * 190;
+    const ty = y + (boar.chargeY || 0) * 190;
+    ctx.save();
+    ctx.setLineDash([9, 8]);
+    ctx.strokeStyle = 'rgba(255,70,60,0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#ff6b5e';
+    ctx.font = 'bold 24px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('!', x, y - 52 + Math.sin(timeSeconds * 10) * 3);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 10, 26, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x, y + pawing * 0.3);
+  ctx.scale(dir, 1);
+  ctx.drawImage(sprites().boar, -42, -44);
+  ctx.restore();
+  ctx.restore();
+}
+
+/** One arrow in flight: a thin shaft along its velocity. */
+function drawArrow(ctx, a) {
+  const len = 20;
+  const d = Math.hypot(a.vx, a.vy) || 1;
+  const ux = a.vx / d;
+  const uy = a.vy / d;
+  ctx.strokeStyle = '#d8c49a';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a.x - ux * len, a.y - uy * len);
+  ctx.lineTo(a.x, a.y);
+  ctx.stroke();
+  ctx.fillStyle = '#f2ead8';
+  ctx.beginPath();
+  ctx.moveTo(a.x + ux * 6, a.y + uy * 6);
+  ctx.lineTo(a.x - ux * 3 + -uy * 3, a.y - uy * 3 + ux * 3);
+  ctx.lineTo(a.x - ux * 3 + uy * 3, a.y - uy * 3 - ux * 3);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawRain(ctx, drops, camera) {
@@ -776,6 +1068,18 @@ export function drawWorld(ctx, game) {
       drawables.push({ y: w.y, draw: () => drawWolf(ctx, w, timeSeconds) });
     }
   }
+  for (const b of pack.bears) {
+    if (inView(b.x, b.y)) {
+      b.faceLeft = b.x > player.x;
+      drawables.push({ y: b.y, draw: () => drawBear(ctx, b, timeSeconds) });
+    }
+  }
+  for (const b of pack.boars) {
+    if (inView(b.x, b.y)) {
+      b.faceLeft = b.x > player.x;
+      drawables.push({ y: b.y, draw: () => drawBoar(ctx, b, timeSeconds) });
+    }
+  }
   drawables.push({ y: player.y, draw: () => drawPlayer(ctx, player, timeSeconds) });
   // Entities live in world coordinates: translate once so every tree, wolf
   // and the player land where the camera says they are.
@@ -783,6 +1087,7 @@ export function drawWorld(ctx, game) {
   ctx.translate(-camera.x, -camera.y);
   drawables.sort((a, b) => a.y - b.y);
   for (const d of drawables) d.draw();
+  for (const a of pack.arrows) drawArrow(ctx, a);
   ctx.restore();
 
   // Embers rising from campfires.

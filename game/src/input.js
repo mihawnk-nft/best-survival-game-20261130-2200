@@ -7,6 +7,7 @@ export const KEYS = {
   right: ['KeyD', 'ArrowRight'],
   gather: ['KeyE'],
   attack: ['KeyF'],
+  shoot: ['KeyG'],
   craft: ['KeyC'],
   eat: ['KeyQ'],
   pause: ['KeyP', 'Escape'],
@@ -23,6 +24,7 @@ export function createInput() {
     right: false,
     gather: false,
     attack: false,
+    shoot: false,
     craft: false,
     eat: false,
     pause: false,
@@ -56,7 +58,7 @@ export function attachInput(input, element) {
     if (['up', 'down', 'left', 'right', 'confirm'].includes(action)) event.preventDefault();
     if (!event.repeat) {
       input.pressed.set(action, (input.pressed.get(action) || 0) + 1);
-      if (action === 'attack' || action === 'eat' || action === 'craft' || action === 'pause' || action === 'mute' || action === 'confirm') {
+      if (action === 'attack' || action === 'eat' || action === 'shoot' || action === 'craft' || action === 'pause' || action === 'mute' || action === 'confirm') {
         input[action] = true;
       }
     }
@@ -116,6 +118,7 @@ export function endFrameInput(input) {
   input.pressedCodes.clear();
   input.attack = false;
   input.eat = false;
+  input.shoot = false;
   input.craft = false;
   input.pause = false;
   input.confirm = false;

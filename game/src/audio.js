@@ -107,6 +107,34 @@ export function playSound(name) {
       blip('sine', 520, 780, 0.7, 0.12);
       blip('sine', 780, 420, 0.9, 0.1, 0.55);
       break;
+    case 'growl':
+      // Bear: a low, long rumble — sawtooth sliding down + low noise.
+      blip('sawtooth', 95, 48, 0.8, 0.3);
+      noiseBurst(0.7, 320, 0.2);
+      blip('sawtooth', 70, 45, 0.6, 0.2, 0.15);
+      break;
+    case 'squeal':
+      // Boar: a sharp, fast squeal.
+      blip('square', 950, 320, 0.22, 0.2);
+      blip('square', 1200, 500, 0.18, 0.16, 0.12);
+      break;
+    case 'warn':
+      // Danger sting: two short high blips when a boar telegraphs a charge.
+      blip('square', 660, 660, 0.09, 0.2);
+      blip('square', 660, 660, 0.09, 0.2, 0.13);
+      break;
+    case 'charge':
+      noiseBurst(0.4, 500, 0.25);
+      blip('sawtooth', 130, 60, 0.4, 0.2);
+      break;
+    case 'shoot':
+      noiseBurst(0.08, 2600, 0.18);
+      blip('sine', 820, 300, 0.1, 0.14);
+      break;
+    case 'arrowHit':
+      blip('square', 320, 90, 0.1, 0.22);
+      noiseBurst(0.06, 1400, 0.16);
+      break;
     case 'eat':
       blip('triangle', 500, 700, 0.07, 0.2);
       blip('triangle', 700, 900, 0.07, 0.18, 0.09);

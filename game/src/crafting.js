@@ -40,6 +40,27 @@ export const RECIPES = [
     cost: CRAFT.torch,
     structure: null,
   },
+  {
+    id: 'bow',
+    name: 'Busur Rimba',
+    desc: 'Serang dari jauh dengan [G]. Panah dibuat terpisah.',
+    cost: CRAFT.bow,
+    structure: null,
+  },
+  {
+    id: 'arrows',
+    name: 'Anak Panah ×5',
+    desc: '1 Kayu jadi 5 panah. Butuh busur dulu.',
+    cost: CRAFT.arrows,
+    structure: null,
+  },
+  {
+    id: 'golok',
+    name: 'Golok Rimba',
+    desc: 'Tebasan cepat dan lebar. Damage 1.5, ayunan lebih cepat dari tombak.',
+    cost: CRAFT.golok,
+    structure: null,
+  },
 ];
 
 /** True when the player can afford `recipe` right now. */
@@ -66,6 +87,9 @@ export function craftRecipe(world, player, recipeId) {
   if (!recipe) return { ok: false, message: 'Resep tidak dikenal.' };
   if (recipeId === 'spear' && player.hasSpear) return { ok: false, message: 'Kamu sudah punya tombak.' };
   if (recipeId === 'torch' && player.hasTorch) return { ok: false, message: 'Kamu sudah membawa obor.' };
+  if (recipeId === 'bow' && player.hasBow) return { ok: false, message: 'Kamu sudah punya busur.' };
+  if (recipeId === 'arrows' && !player.hasBow) return { ok: false, message: 'Butuh busur dulu!' };
+  if (recipeId === 'golok' && player.hasGolok) return { ok: false, message: 'Kamu sudah punya golok.' };
   if (recipeId === 'campfire' && world.structures.some((s) => s.kind === 'campfire')) {
     return { ok: false, message: 'Api unggun sudah menyala.' };
   }
@@ -100,12 +124,18 @@ export function craftRecipe(world, player, recipeId) {
   }
   if (recipeId === 'spear') player.hasSpear = true;
   if (recipeId === 'torch') player.hasTorch = true;
+  if (recipeId === 'bow') player.hasBow = true;
+  if (recipeId === 'golok') player.hasGolok = true;
+  if (recipeId === 'arrows') {
+    player.inventory.arrow += 5;
+    return { ok: true, message: 'Anak Panah ×5 dibuat!' };
+  }
   return { ok: true, message: recipe.name + ' dibuat!' };
 }
 
 /** One-line cost text for the craft menu, e.g. "5 Kayu · 3 Batu". */
 export function costText(recipe) {
-  const names = { wood: 'Kayu', stone: 'Batu', berry: 'Beri', fang: 'Taring' };
+  const names = { wood: 'Kayu', stone: 'Batu', berry: 'Beri', fang: 'Taring', meat: 'Daging', arrow: 'Panah' };
   return Object.entries(recipe.cost)
     .map(([resource, amount]) => amount + ' ' + names[resource])
     .join(' · ');

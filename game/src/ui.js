@@ -50,6 +50,18 @@ function drawMinimap(ctx, world, player, pack) {
     ctx.arc(mx + w.x * sx, my + w.y * sy, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  for (const b of pack.bears) {
+    ctx.fillStyle = '#ff8c2e';
+    ctx.beginPath();
+    ctx.arc(mx + b.x * sx, my + b.y * sy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const b of pack.boars) {
+    ctx.fillStyle = '#ff7ab8';
+    ctx.beginPath();
+    ctx.arc(mx + b.x * sx, my + b.y * sy, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(mx + player.x * sx, my + player.y * sy, 4, 0, Math.PI * 2);
@@ -99,16 +111,37 @@ export function drawHUD(ctx, game) {
     ctx.fillStyle = '#cfd3dc';
     ctx.fillText(ITEM_NAMES[key], x + slot / 2, y + 74 - 14);
   }
-  // Gear line: spear / torch.
+  // Gear line: spear / torch / bow / golok + arrow count.
   ctx.font = '12px monospace';
   ctx.fillStyle = '#ffd23e';
   const gear = [];
   if (player.hasSpear) gear.push('🗡 Tombak');
+  if (player.hasGolok) gear.push('🔪 Golok');
+  if (player.hasBow) gear.push('🏹 Busur ×' + (player.inventory.arrow || 0));
   if (player.hasTorch) gear.push('🔦 Obor');
   if (gear.length > 0) ctx.fillText(gear.join('   '), VIEW.width / 2, y - 8);
 
-  // Context hint: gather prompt or craft key.
-  if (player.gatherTarget) {
+  // Context hint: gather prompt, danger banners, or the control line.
+  // Danger first: a charging boar outranks everything, then a near bear.
+  const chargingBoar = pack.boars.find((b) => b.state === 'telegraph' || b.state === 'charge');
+  const nearBear = pack.bears.find((b) => Math.hypot(b.x - player.x, b.y - player.y) < 340);
+  const nearBoar = pack.boars.find((b) => Math.hypot(b.x - player.x, b.y - player.y) < 300);
+  if (chargingBoar) {
+    panel(ctx, VIEW.width / 2 - 190, VIEW.height - 158, 380, 30, 0.8);
+    ctx.fillStyle = '#ff6b5e';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('⚠ BABI HUTAN MENYERANG! MENGHINDAR!', VIEW.width / 2, VIEW.height - 138);
+  } else if (nearBear) {
+    panel(ctx, VIEW.width / 2 - 190, VIEW.height - 158, 380, 30, 0.8);
+    ctx.fillStyle = '#ff8c2e';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('⚠ Beruang Duskwood mendekat! Jangan dekati!', VIEW.width / 2, VIEW.height - 138);
+  } else if (nearBoar) {
+    panel(ctx, VIEW.width / 2 - 170, VIEW.height - 158, 340, 30, 0.66);
+    ctx.fillStyle = '#ff9ecf';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('⚠ Babi hutan di dekatmu — awas serangannya!', VIEW.width / 2, VIEW.height - 138);
+  } else if (player.gatherTarget) {
     const label = player.gatherTarget.kind === 'tree' ? 'pohon' : player.gatherTarget.kind === 'rock' ? 'batu' : 'semak beri';
     panel(ctx, VIEW.width / 2 - 150, VIEW.height - 158, 300, 30, 0.66);
     ctx.fillStyle = '#ffffff';
@@ -122,7 +155,13 @@ export function drawHUD(ctx, game) {
   } else {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.font = '12px monospace';
-    ctx.fillText('WASD gerak · E kumpul · F serang · C craft · Q makan beri · P jeda', VIEW.width / 2, VIEW.height - 132);
+    ctx.fillText(
+      game.touchMode
+        ? 'Joystick kiri gerak · tombol kanan: kumpul / serang / tembak / craft / makan'
+        : 'WASD gerak · E kumpul · F serang · G tembak · C craft · Q makan · P jeda',
+      VIEW.width / 2,
+      VIEW.height - 132,
+    );
   }
 
   // Night warning banner.
@@ -156,9 +195,10 @@ export function drawTitle(ctx, game) {
   ctx.font = '15px monospace';
   const lines = [
     'WASD / Panah — bergerak      E — kumpulkan kayu, batu, beri',
-    'F — serang dengan tombak     C — menu craft (api, dinding, rumah)',
-    'Q — makan beri (+lapar)     P — jeda        M — bisu',
-    'Klik tombol craft dengan mouse juga bisa.',
+    'F — serang (golok / tombak)  G — tembak panah (butuh busur)',
+    'Q — makan beri / daging      C — menu craft (api, dinding, rumah)',
+    'P — jeda        M — bisu        Beruang & babi hutan berkeliaran!',
+    'Di HP: joystick kiri + tombol aksi di layar.',
   ];
   lines.forEach((line, i) => ctx.fillText(line, VIEW.width / 2, 362 + i * 26));
   const pulse = 0.6 + Math.sin(timeSeconds * 4) * 0.4;
@@ -185,12 +225,13 @@ export function drawCraftMenu(ctx, game) {
   ctx.fillText('⚒  CRAFT — Bangun & Buat', VIEW.width / 2, y + 38);
   ctx.fillStyle = '#cfd3dc';
   ctx.font = '13px monospace';
-  ctx.fillText('Klik resep, atau tekan 1-5. [C] / [Esc] menutup.', VIEW.width / 2, y + 62);
+  ctx.fillText('Klik resep, atau tekan 1-8. [C] / [Esc] menutup.', VIEW.width / 2, y + 62);
   const rects = [];
   RECIPES.forEach((recipe, i) => {
     const ry = y + 78 + i * 64;
     const affordable = canAfford(player, recipe);
-    const owned = (recipe.id === 'spear' && player.hasSpear) || (recipe.id === 'torch' && player.hasTorch);
+    const owned = (recipe.id === 'spear' && player.hasSpear) || (recipe.id === 'torch' && player.hasTorch)
+      || (recipe.id === 'bow' && player.hasBow) || (recipe.id === 'golok' && player.hasGolok);
     ctx.fillStyle = affordable && !owned ? 'rgba(255,210,62,0.14)' : 'rgba(255,255,255,0.05)';
     ctx.fillRect(x + 16, ry, w - 32, 54);
     ctx.strokeStyle = affordable && !owned ? '#ffd23e' : 'rgba(255,255,255,0.2)';
@@ -241,7 +282,7 @@ export function drawGameOver(ctx, game) {
   panel(ctx, VIEW.width / 2 - 220, 330, 440, 130, 0.7);
   ctx.font = '16px monospace';
   ctx.fillText('Hari bertahan: ' + player.day, VIEW.width / 2, 362);
-  ctx.fillText('Gloomfang dikalahkan: ' + player.kills, VIEW.width / 2, 392);
+  ctx.fillText('Predator dikalahkan: ' + player.kills, VIEW.width / 2, 392);
   ctx.fillText('Resource dikumpulkan: ' + player.gathered, VIEW.width / 2, 422);
   ctx.fillText('Bangunan & alat dibuat: ' + player.crafted, VIEW.width / 2, 452);
   ctx.fillStyle = '#ffd23e';

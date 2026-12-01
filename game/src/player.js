@@ -1,7 +1,19 @@
 // Emberwild — the player: movement, vitals, gathering and fighting. The player
 // owns no drawing; render.js reads these fields.
-import { PLAYER } from './config.js';
+import { GOLOK, PLAYER } from './config.js';
 import { harvestNode, isNight, isWalkable, nearestNode } from './world.js';
+
+/** The player's current melee weapon, best owned first: golok, spear, axe.
+ * Returns {damage, cooldown, arc, range} for the swing. */
+export function playerAttackStats(player) {
+  if (player.hasGolok) {
+    return { damage: GOLOK.damage, cooldown: GOLOK.attackCooldown, arc: GOLOK.attackArc, range: GOLOK.attackRange };
+  }
+  if (player.hasSpear) {
+    return { damage: PLAYER.spearDamage, cooldown: PLAYER.attackCooldown, arc: PLAYER.attackArc, range: PLAYER.attackRange };
+  }
+  return { damage: PLAYER.attackDamage, cooldown: PLAYER.attackCooldown, arc: PLAYER.attackArc, range: PLAYER.attackRange };
+}
 
 /** A fresh player standing at the world's spawn meadow. */
 export function createPlayer(world) {
@@ -15,9 +27,15 @@ export function createPlayer(world) {
     health: PLAYER.maxHealth,
     hunger: PLAYER.maxHunger,
     warmth: PLAYER.maxWarmth,
-    inventory: { wood: 0, stone: 0, berry: 0, fang: 0 },
+    inventory: { wood: 0, stone: 0, berry: 0, meat: 0, fang: 0, arrow: 0 },
     hasSpear: false,
     hasTorch: false,
+    hasBow: false,
+    hasGolok: false,
+    /** Last movement direction: the bow shoots this way. */
+    aimX: 1,
+    aimY: 0,
+    shootCooldown: 0,
     attackTimer: 0,
     attackCooldown: 0,
     gatherTimer: 0,
@@ -53,6 +71,8 @@ export function updatePlayer(player, world, input, dt, events) {
     mx /= len;
     my /= len;
     if (mx !== 0) player.facing = mx > 0 ? 1 : -1;
+    player.aimX = mx;
+    player.aimY = my;
     const speed = PLAYER.speed * (player.hunger <= 0 ? 0.7 : 1);
     const nx = player.x + mx * speed * dt;
     const ny = player.y + my * speed * dt;
@@ -105,20 +125,29 @@ export function updatePlayer(player, world, input, dt, events) {
     player.gatherTimer = 0;
   }
 
-  // --- attack (F): a short swing in the facing direction ---
+  // --- attack (F): a swing with the best melee owned (golok > spear > axe) ---
+  const stats = playerAttackStats(player);
   if (input.attack && player.attackCooldown <= 0) {
-    player.attackCooldown = PLAYER.attackCooldown;
+    player.attackCooldown = stats.cooldown;
     player.attackTimer = 0.22;
     events.push({ type: 'swing' });
   }
 
-  // --- eat a berry (Q) ---
-  if (input.eat && player.inventory.berry > 0 && player.hunger < PLAYER.maxHunger) {
-    player.inventory.berry -= 1;
-    player.hunger = Math.min(PLAYER.maxHunger, player.hunger + 22);
-    player.health = Math.min(PLAYER.maxHealth, player.health + 4);
-    events.push({ type: 'eat' });
+  // --- eat (Q): meat first (the better food), then berries ---
+  if (input.eat && player.hunger < PLAYER.maxHunger) {
+    if (player.inventory.meat > 0) {
+      player.inventory.meat -= 1;
+      player.hunger = Math.min(PLAYER.maxHunger, player.hunger + 45);
+      player.health = Math.min(PLAYER.maxHealth, player.health + 8);
+      events.push({ type: 'eatMeat' });
+    } else if (player.inventory.berry > 0) {
+      player.inventory.berry -= 1;
+      player.hunger = Math.min(PLAYER.maxHunger, player.hunger + 22);
+      player.health = Math.min(PLAYER.maxHealth, player.health + 4);
+      events.push({ type: 'eat' });
+    }
   }
+  player.shootCooldown = Math.max(0, player.shootCooldown - dt);
 }
 
 /** Hurt the player; returns true when the hit landed (not during hurt frames). */
@@ -135,7 +164,7 @@ export function hurtPlayer(player, damage, events) {
   return true;
 }
 
-/** The player's current melee damage (a crafted spear hits twice as hard). */
+/** The player's current melee damage (golok 1.5, spear 2, axe 1). */
 export function playerDamage(player) {
-  return player.hasSpear ? PLAYER.spearDamage : PLAYER.attackDamage;
+  return playerAttackStats(player).damage;
 }

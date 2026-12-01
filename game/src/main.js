@@ -1,10 +1,10 @@
 // Emberwild — the game itself: the state machine (title / play / pause / over),
 // the frame loop, the day clock, the weather, and the wiring between the
 // player, the wolves, the sounds and the screens.
-import { DAY, VIEW, WEATHER, WORLD } from './config.js';
+import { BOW, DAY, VIEW, WEATHER, WORLD } from './config.js';
 import { createWorld, isNight, updateWorld } from './world.js';
 import { createPlayer, updatePlayer } from './player.js';
-import { createPack, updateWolves } from './enemies.js';
+import { createPack, shootArrow, updateArrows, updateBears, updateBoars, updateWolves } from './enemies.js';
 import { addToast, createToasts, updateToasts, ITEM_NAMES } from './items.js';
 import { craftRecipe } from './crafting.js';
 import { playSound, setWeatherSound, unlockAudio } from './audio.js';
@@ -12,6 +12,7 @@ import { attachInput, consumeCodeCount, consumeCount, consumePress, createInput,
 import { SCREEN_OVER, SCREEN_PAUSE, SCREEN_PLAY, SCREEN_TITLE, drawWorld } from './render.js';
 import { createFX, fxBurst, fxFeedback, fxUpdate } from './fx.js';
 import { drawCraftMenu, drawGameOver, drawHUD, drawPause, drawTitle } from './ui.js';
+import { setupTouchControls } from './touch.js';
 import { stageShot } from './shots.js';
 
 export { SCREEN_TITLE, SCREEN_PLAY, SCREEN_OVER, SCREEN_PAUSE };
@@ -28,6 +29,7 @@ export function createGame(seed) {
     screen: SCREEN_TITLE,
     craftOpen: false,
     craftRects: [],
+    touchMode: false,
     muted: false,
     message: '',
     messageTimer: 0,
@@ -53,14 +55,49 @@ function handleEvents(game, events) {
         if (!game.muted) playSound('swing');
         break;
       case 'wolfHit':
+      case 'bearHit':
+      case 'boarHit':
         addToast(game.toasts, 'KENA!', event.x, event.y - 24, '#ff8a7a');
         fxFeedback(game.fx, 'medium', event.x, event.y, player.facing);
         if (!game.muted) playSound('hit');
+        break;
+      case 'arrowHit':
+        addToast(game.toasts, 'KENA!', event.x, event.y - 24, '#ffe066');
+        fxBurst(game.fx, 'sparks', event.x, event.y, 0);
+        if (!game.muted) playSound('arrowHit');
+        break;
+      case 'shoot':
+        fxBurst(game.fx, 'sparks', event.x, event.y, player.facing);
+        if (!game.muted) playSound('shoot');
         break;
       case 'wolfKill':
         addToast(game.toasts, '+1 Taring!', event.x, event.y - 24, '#e8e4d8');
         fxFeedback(game.fx, 'large', event.x, event.y, 0);
         if (!game.muted) playSound('hit');
+        break;
+      case 'bearKill':
+        addToast(game.toasts, '+2 Daging!', event.x, event.y - 24, '#c96a4a');
+        fxFeedback(game.fx, 'large', event.x, event.y, 0);
+        if (!game.muted) playSound('hit');
+        break;
+      case 'boarKill':
+        addToast(game.toasts, '+1 Daging!', event.x, event.y - 24, '#c96a4a');
+        fxFeedback(game.fx, 'large', event.x, event.y, 0);
+        if (!game.muted) playSound('hit');
+        break;
+      case 'bearGrowl':
+        game.message = 'Beruang Duskwood menggeram di dekatmu!';
+        game.messageTimer = 2.5;
+        game.fx.trauma = Math.min(1, game.fx.trauma + 0.1);
+        if (!game.muted) playSound('growl');
+        break;
+      case 'chargeWarn':
+        game.message = 'Babi hutan menyerang! Menghindar ke samping!';
+        game.messageTimer = 1.6;
+        if (!game.muted) playSound('warn');
+        break;
+      case 'charge':
+        if (!game.muted) playSound('charge');
         break;
       case 'hurt':
         fxFeedback(game.fx, 'medium', player.x, player.y - 10, 0);
@@ -73,6 +110,11 @@ function handleEvents(game, events) {
         break;
       case 'eat':
         addToast(game.toasts, '+Lapar', player.x, player.y - 40, '#8fe388');
+        fxBurst(game.fx, 'heal', player.x, player.y - 20, 0);
+        if (!game.muted) playSound('eat');
+        break;
+      case 'eatMeat':
+        addToast(game.toasts, '+Daging!', player.x, player.y - 40, '#c96a4a');
         fxBurst(game.fx, 'heal', player.x, player.y - 20, 0);
         if (!game.muted) playSound('eat');
         break;
@@ -163,7 +205,17 @@ export function stepGame(game, input, dt, realDt) {
   updateWorld(world, dt, game.timeSeconds);
   const events = [];
   updatePlayer(player, world, input, dt, events);
+  // Bow (G): loose one arrow along the aim direction.
+  if (input.shoot && player.hasBow && player.inventory.arrow > 0 && player.shootCooldown <= 0) {
+    player.shootCooldown = BOW.shootCooldown;
+    player.inventory.arrow -= 1;
+    shootArrow(game.pack, player);
+    events.push({ type: 'shoot', x: player.x + player.aimX * 30, y: player.y + player.aimY * 30 });
+  }
   updateWolves(game.pack, world, player, dt, events);
+  updateBears(game.pack, world, player, dt, events);
+  updateBoars(game.pack, world, player, dt, events);
+  updateArrows(game.pack, world, player, dt, events);
   updateToasts(game.toasts, dt);
   handleEvents(game, events);
 }
@@ -233,6 +285,9 @@ export function startGame(canvas) {
     return game;
   }
 
+  // Touch controls live only on touch devices; desktop keeps the keyboard.
+  game.touchMode = setupTouchControls(input);
+
   let last = performance.now();
   function frame(now) {
     const rawDt = Math.min(0.05, (now - last) / 1000);
@@ -274,12 +329,12 @@ export function startGame(canvas) {
         else game.screen = game.screen === SCREEN_PAUSE ? SCREEN_PLAY : SCREEN_PAUSE;
       }
       if (game.screen === SCREEN_PLAY && game.craftOpen) {
-        // Number keys 1-5 craft; mouse clicks hit the recipe rects.
-        const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
+        // Number keys 1-8 craft; mouse clicks hit the recipe rects.
+        const digit = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'];
         for (let i = 0; i < digit.length; i += 1) {
           const presses = consumeCodeCount(input, digit[i]);
           for (let k = 0; k < presses; k += 1) {
-            const recipe = ['campfire', 'wall', 'shelter', 'spear', 'torch'][i];
+            const recipe = ['campfire', 'wall', 'shelter', 'spear', 'torch', 'bow', 'arrows', 'golok'][i];
             doCraft(game, recipe);
           }
         }
@@ -296,6 +351,7 @@ export function startGame(canvas) {
     // One-shot actions ride the pressed set, not the level flag: a quick
     // keydown+keyup can otherwise come and go between two frames.
     if (consumePress(input, 'attack')) input.attack = true;
+    if (consumePress(input, 'shoot')) input.shoot = true;
     if (consumePress(input, 'eat')) input.eat = true;
 
     stepGame(game, input, dt, rawDt);

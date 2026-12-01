@@ -4,18 +4,22 @@ export const ITEM_NAMES = {
   wood: 'Kayu',
   stone: 'Batu',
   berry: 'Beri',
+  meat: 'Daging',
   fang: 'Taring',
+  arrow: 'Panah',
 };
 
 export const ITEM_COLORS = {
   wood: '#a4713a',
   stone: '#9a9aa2',
   berry: '#c33d5e',
+  meat: '#c96a4a',
   fang: '#e8e4d8',
+  arrow: '#d8c49a',
 };
 
-/** The four inventory slots, in the order the HUD shows them. */
-export const INVENTORY_SLOTS = ['wood', 'stone', 'berry', 'fang'];
+/** The six inventory slots, in the order the HUD shows them. */
+export const INVENTORY_SLOTS = ['wood', 'stone', 'berry', 'meat', 'fang', 'arrow'];
 
 /** A fresh toast list (floating "+1 Kayu" notes over the world). */
 export function createToasts() {

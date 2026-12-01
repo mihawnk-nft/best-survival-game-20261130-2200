@@ -57,6 +57,63 @@ export const WOLF = {
   fireRepelRadius: 170,
 };
 
+/** Beruang Duskwood: slow, tanky, hits hard. Roams day and night; it only
+ * gets curious — and dangerous — when you come close. Drops 2 meat. */
+export const BEAR = {
+  radius: 22,
+  speed: 96,
+  wanderSpeed: 34,
+  maxHealth: 8,
+  attackRange: 40,
+  attackDamage: 14,
+  attackCooldown: 1.6,
+  aggroRange: 230,
+  spawnInterval: 26,
+  maxAlive: 2,
+  /** Bears respect fire, but less than wolves do. */
+  fireRepelRadius: 100,
+  meatDrop: 2,
+};
+
+/** Babi Hutan: fast, day-only, telegraphs a straight-line charge. It paws
+ * the ground first (with a warning), then charges — dodge sideways. Drops 1 meat. */
+export const BOAR = {
+  radius: 14,
+  speed: 175,
+  wanderSpeed: 62,
+  maxHealth: 4,
+  attackRange: 30,
+  attackDamage: 7,
+  attackCooldown: 1.4,
+  aggroRange: 250,
+  telegraphSeconds: 0.9,
+  chargeSpeed: 330,
+  chargeSeconds: 0.7,
+  recoverSeconds: 0.9,
+  spawnInterval: 14,
+  maxAlive: 3,
+  meatDrop: 1,
+};
+
+/** Busur: ranged attacks. Arrows fly straight, cost wood, and hit the first
+ * predator in their path. Damage sits between axe (1) and spear (2). */
+export const BOW = {
+  arrowSpeed: 520,
+  arrowRange: 420,
+  arrowDamage: 1.5,
+  shootCooldown: 0.5,
+  arrowsPerCraft: 5,
+};
+
+/** Golok: a fast, wide melee blade. Weaker per hit than the spear, but the
+ * swing is quicker and covers a much wider arc. */
+export const GOLOK = {
+  damage: 1.5,
+  attackCooldown: 0.28,
+  attackArc: 2.6,
+  attackRange: 72,
+};
+
 export const RESOURCES = {
   treeWood: 3,
   rockStone: 3,
@@ -71,6 +128,9 @@ export const CRAFT = {
   shelter: { wood: 8, stone: 2 },
   spear: { wood: 3, stone: 2 },
   torch: { wood: 2, berry: 1 },
+  bow: { wood: 4, stone: 1 },
+  arrows: { wood: 1 },
+  golok: { wood: 3, stone: 3 },
 };
 
 export const WEATHER = {
@@ -105,6 +165,9 @@ export const COLORS = {
   playerSkin: '#e8b98a',
   wolfFur: '#565664',
   wolfEye: '#ffb347',
+  bearFur: '#6b4a2f',
+  boarHide: '#5c4a3a',
+  meat: '#c96a4a',
   fireCore: '#ffe066',
   fireMid: '#ff8c2e',
   fireEdge: '#e2481f',
@@ -125,6 +188,8 @@ export const RAMP = {
   coat: ['#6e3410', '#c96f2e', '#e08a3e', '#f7b96a'],
   skin: ['#a97a4e', '#e8b98a', '#f5d3a8', '#ffe9c4'],
   wolf: ['#2e2e38', '#565664', '#76768a', '#a8a8bd'],
+  bear: ['#2e1d10', '#6b4a2f', '#8a6242', '#b98a5e'],
+  boar: ['#2a2019', '#5c4a3a', '#7d6752', '#a98f74'],
   fire: ['#a32c12', '#e2481f', '#ff8c2e', '#ffe066'],
 };
 
