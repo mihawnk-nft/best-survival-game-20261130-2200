@@ -1,7 +1,7 @@
 // Emberwild — the world: terrain tiles, harvestable nodes, the lake, and the
 // structures the player builds. Generated once per seed; nothing here draws.
 import { WORLD, RESOURCES } from './config.js';
-import { makeNoise, mulberry32, randInt } from './random.js';
+import { fbmNoise, mulberry32, randInt } from './random.js';
 
 export const TILE_GRASS = 0;
 export const TILE_FOREST = 1;
@@ -23,22 +23,31 @@ export const STRUCTURE_SHELTER = 'shelter';
  */
 export function createWorld(seed) {
   const rng = mulberry32(seed);
-  const noise = makeNoise(seed ^ 0x9e3779b9);
+  // Two decorrelated fBm fields (procedural-gen): elevation decides forest,
+  // moisture decides the grass shade variant — never the same field twice.
+  const elev = fbmNoise(seed ^ 0x9e3779b9);
+  const moist = fbmNoise(seed ^ 0x51ab3c7d);
   const tilesX = WORLD.tilesX;
   const tilesY = WORLD.tilesY;
   const tiles = new Uint8Array(tilesX * tilesY);
+  const tileVar = new Uint8Array(tilesX * tilesY);
   const nodes = [];
   const structures = [];
 
-  // Terrain: forest patches where the noise is high, a lake in the south-west,
-  // sand ringing the water, dirt paths worn through the middle.
+  // Terrain: forest patches where the elevation fBm is high (redistributed
+  // with pow() so valleys stay open meadow), a lake in the south-west,
+  // sand ringing the water, dirt patches worn through the middle.
   const lakeCx = tilesX * 0.22;
   const lakeCy = tilesY * 0.72;
   const lakeRx = tilesX * 0.16;
   const lakeRy = tilesY * 0.13;
   for (let y = 0; y < tilesY; y += 1) {
     for (let x = 0; x < tilesX; x += 1) {
-      const n = noise(x * 0.09, y * 0.09);
+      const e = Math.pow(elev(x * 0.055, y * 0.055), 1.35);
+      const m = moist(x * 0.13 + 13.7, y * 0.13 + 7.3);
+      // Per-tile hash jitter breaks the moisture field into speckle instead
+      // of wide horizontal bands (deterministic sin-hash, no RNG stream).
+      const hj = ((Math.sin(x * 127.1 + y * 311.7) * 43758.5453) % 1 + 1) % 1;
       const dx = (x - lakeCx) / lakeRx;
       const dy = (y - lakeCy) / lakeRy;
       const inLake = dx * dx + dy * dy < 1;
@@ -46,9 +55,13 @@ export function createWorld(seed) {
       let tile = TILE_GRASS;
       if (inLake) tile = TILE_WATER;
       else if (nearLake) tile = TILE_SAND;
-      else if (n > 0.62) tile = TILE_FOREST;
-      else if (n > 0.58 && rng() < 0.18) tile = TILE_DIRT;
+      else if (e > 0.60) tile = TILE_FOREST;
+      else if (e > 0.56 && rng() < 0.18) tile = TILE_DIRT;
       tiles[y * tilesX + x] = tile;
+      // Grass shade variant 0..3 from moisture + hash jitter — smooth
+      // regional tint, never blotchy bands.
+      tileVar[y * tilesX + x] = tile === TILE_GRASS || tile === TILE_FOREST
+        ? Math.min(3, Math.floor(m * 3.2 + hj * 0.8)) : Math.min(3, Math.floor(e * 4));
     }
   }
 
@@ -67,6 +80,10 @@ export function createWorld(seed) {
   const tileAt = (tx, ty) => {
     if (tx < 0 || ty < 0 || tx >= tilesX || ty >= tilesY) return TILE_WATER;
     return tiles[ty * tilesX + tx];
+  };
+  const tileVarAt = (tx, ty) => {
+    if (tx < 0 || ty < 0 || tx >= tilesX || ty >= tilesY) return 0;
+    return tileVar[ty * tilesX + tx];
   };
   const walkableTile = (tx, ty) => tileAt(tx, ty) !== TILE_WATER;
 
@@ -107,6 +124,8 @@ export function createWorld(seed) {
   return {
     seed,
     tiles,
+    tileVar,
+    tileVarAt,
     tilesX,
     tilesY,
     nodes,

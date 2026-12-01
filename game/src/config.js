@@ -84,25 +84,52 @@ export const WEATHER = {
 };
 
 export const COLORS = {
-  grassLight: '#6da34a',
-  grassDark: '#5a8a3e',
-  grassDry: '#8aa34e',
-  dirt: '#7a5c38',
-  water: '#3f7fb5',
-  waterDeep: '#2f6390',
-  sand: '#c9b078',
-  pine: '#2e6b34',
-  pineDark: '#245628',
-  trunk: '#6b4a2b',
-  rock: '#8d8d94',
-  rockDark: '#6f6f76',
-  berry: '#c33d5e',
-  berryBush: '#3f7a35',
+  // Forest palette (sprite-design `forest` + `ember` accents). Every material
+  // is a 4-step ramp in RAMP below: Deep Shadow -> Base -> Lit -> Specular.
+  // Shadows lean cold (blue/violet), highlights lean warm.
+  grassLight: '#6fae54',
+  grassDark: '#4a7d3c',
+  grassDry: '#a3a05c',
+  dirt: '#6e4f30',
+  water: '#2f6da8',
+  waterDeep: '#224f7d',
+  sand: '#cdb27e',
+  pine: '#2f7a3d',
+  pineDark: '#1f5c2b',
+  trunk: '#5d3f24',
+  rock: '#9a9aa2',
+  rockDark: '#66666e',
+  berry: '#d6456b',
+  berryBush: '#3e7a34',
   playerCoat: '#c96f2e',
   playerSkin: '#e8b98a',
-  wolfFur: '#4a4a58',
+  wolfFur: '#565664',
   wolfEye: '#ffb347',
-  fireCore: '#ffd23e',
+  fireCore: '#ffe066',
   fireMid: '#ff8c2e',
   fireEdge: '#e2481f',
 };
+
+/** 4-step material ramps: [Deep Shadow, Base, Lit, Specular]. */
+export const RAMP = {
+  grass: ['#33582c', '#5f9e4a', '#8cc168', '#cfe89a'],
+  forestFloor: ['#2c4a26', '#40682f', '#5d8a42', '#8fb36a'],
+  dirt: ['#4a2f1c', '#6e4f30', '#96703f', '#c49a62'],
+  sand: ['#a98f5e', '#cdb27e', '#e3cd9a', '#f4e6bd'],
+  water: ['#1d4066', '#2f6da8', '#4d93c9', '#8fc3e8'],
+  pine: ['#123f22', '#2f7a3d', '#4da34f', '#8fd07e'],
+  trunk: ['#33200f', '#5d3f24', '#7d5a33', '#a67c4e'],
+  rock: ['#4a4a52', '#76767e', '#9a9aa2', '#c9c9d1'],
+  berryBush: ['#234d22', '#3e7a34', '#5da34b', '#8fc97e'],
+  berry: ['#7a1e35', '#c33d5e', '#e86a8a', '#ffb3c4'],
+  coat: ['#6e3410', '#c96f2e', '#e08a3e', '#f7b96a'],
+  skin: ['#a97a4e', '#e8b98a', '#f5d3a8', '#ffe9c4'],
+  wolf: ['#2e2e38', '#565664', '#76768a', '#a8a8bd'],
+  fire: ['#a32c12', '#e2481f', '#ff8c2e', '#ffe066'],
+};
+
+export const OUTLINE = '#14101f';
+
+/** 4 grass shades picked per tile from the moisture field (deterministic).
+ * Kept close together on purpose: wide lightness gaps read as banding. */
+export const GRASS_VARIANTS = ['#63a04d', '#6fae54', '#77b45a', '#699f51'];

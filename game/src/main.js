@@ -10,6 +10,7 @@ import { craftRecipe } from './crafting.js';
 import { playSound, setWeatherSound, unlockAudio } from './audio.js';
 import { attachInput, consumeCodeCount, consumeCount, consumePress, createInput, endFrameInput } from './input.js';
 import { SCREEN_OVER, SCREEN_PAUSE, SCREEN_PLAY, SCREEN_TITLE, drawWorld } from './render.js';
+import { createFX, fxBurst, fxFeedback, fxUpdate } from './fx.js';
 import { drawCraftMenu, drawGameOver, drawHUD, drawPause, drawTitle } from './ui.js';
 import { stageShot } from './shots.js';
 
@@ -32,6 +33,7 @@ export function createGame(seed) {
     messageTimer: 0,
     lastDay: 1,
     wasNight: false,
+    fx: createFX(),
   };
 }
 
@@ -42,30 +44,40 @@ function handleEvents(game, events) {
     switch (event.type) {
       case 'gather':
         addToast(game.toasts, '+1 ' + event.label, event.x, event.y - 30, '#ffd23e');
+        fxBurst(game.fx, event.resource === 'berry' ? 'heal' : 'leaves', event.x, event.y - 10, 0);
+        game.fx.trauma = Math.min(1, game.fx.trauma + 0.08);
         if (!game.muted) playSound(event.resource === 'berry' ? 'gather' : 'chop');
         break;
       case 'swing':
+        fxBurst(game.fx, 'slash', player.x + player.facing * 40, player.y - 6, player.facing);
         if (!game.muted) playSound('swing');
         break;
       case 'wolfHit':
         addToast(game.toasts, 'KENA!', event.x, event.y - 24, '#ff8a7a');
+        fxFeedback(game.fx, 'medium', event.x, event.y, player.facing);
         if (!game.muted) playSound('hit');
         break;
       case 'wolfKill':
         addToast(game.toasts, '+1 Taring!', event.x, event.y - 24, '#e8e4d8');
+        fxFeedback(game.fx, 'large', event.x, event.y, 0);
         if (!game.muted) playSound('hit');
         break;
       case 'hurt':
+        fxFeedback(game.fx, 'medium', player.x, player.y - 10, 0);
+        game.fx.trauma = Math.min(1, game.fx.trauma + 0.15);
         if (!game.muted) playSound('hurt');
         break;
       case 'howl':
+        game.fx.trauma = Math.min(1, game.fx.trauma + 0.1);
         if (!game.muted) playSound('howl');
         break;
       case 'eat':
         addToast(game.toasts, '+Lapar', player.x, player.y - 40, '#8fe388');
+        fxBurst(game.fx, 'heal', player.x, player.y - 20, 0);
         if (!game.muted) playSound('eat');
         break;
       case 'die':
+        fxFeedback(game.fx, 'large', player.x, player.y, 0);
         if (!game.muted) playSound('die');
         game.screen = SCREEN_OVER;
         break;
@@ -113,9 +125,10 @@ function updateWeather(game, dt) {
  * Step the simulation one frame. `input` is the live keyboard/mouse state.
  * Pure enough for the screenshot stager to drive it headlessly.
  */
-export function stepGame(game, input, dt) {
+export function stepGame(game, input, dt, realDt) {
   game.timeSeconds += dt;
   const { world, player } = game;
+  if (game.fx) fxUpdate(game.fx, dt, realDt === undefined ? dt : realDt);
 
   if (game.screen === SCREEN_TITLE) {
     // The title floats over a slow dawn pan of the world.
@@ -161,6 +174,10 @@ function doCraft(game, recipeId) {
   game.message = result.message;
   game.messageTimer = 2.5;
   if (result.ok) {
+    if (game.fx) {
+      fxBurst(game.fx, 'sparks', game.player.x, game.player.y - 20, 0);
+      game.fx.trauma = Math.min(1, game.fx.trauma + 0.12);
+    }
     if (!game.muted) playSound(result.message.includes('dibangun') ? 'fire' : 'craft');
     if (result.x !== undefined) addToast(game.toasts, result.message, result.x, result.y - 30, '#8fe388');
   } else if (!game.muted) {
@@ -218,8 +235,13 @@ export function startGame(canvas) {
 
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const rawDt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    // Hit-stop (game-feel): only the rAF loop scales time, never stepGame,
+    // so shots.js driving stepGame directly is unaffected. The freeze is
+    // measured in real time inside fxUpdate, so it always ends.
+    let dt = rawDt;
+    if (game.fx && game.fx.hitStop > 0) dt = rawDt * 0.05;
 
     // Global keys, whatever the screen. (Peek at pressed, never consume: the
     // screen below owns each press.)
@@ -276,7 +298,7 @@ export function startGame(canvas) {
     if (consumePress(input, 'attack')) input.attack = true;
     if (consumePress(input, 'eat')) input.eat = true;
 
-    stepGame(game, input, dt);
+    stepGame(game, input, dt, rawDt);
     drawGame(ctx, game);
     endFrameInput(input);
     requestAnimationFrame(frame);

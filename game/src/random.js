@@ -23,7 +23,26 @@ export function pick(rng, items) {
   return items[Math.floor(rng() * items.length)];
 }
 
-/** Value noise in [0, 1] over a grid, smooth enough for terrain patches. */
+/** fBm value noise in [0, 1]: 5 octaves, lacunarity 2, gain 0.5, normalised
+ * by summed amplitude. Deterministic per seed; use a different seed per
+ * field so elevation and moisture do not correlate into bands. */
+export function fbmNoise(seed, octaves) {
+  const noise = makeNoise(seed);
+  const n = octaves === undefined ? 5 : octaves;
+  let ampSum = 0;
+  for (let i = 0; i < n; i += 1) ampSum += Math.pow(0.5, i);
+  return function fbm(x, y) {
+    let sum = 0;
+    let amp = 1;
+    let freq = 1;
+    for (let i = 0; i < n; i += 1) {
+      sum += noise(x * freq, y * freq) * amp;
+      amp *= 0.5;
+      freq *= 2;
+    }
+    return sum / ampSum;
+  };
+}
 export function makeNoise(seed) {
   const rng = mulberry32(seed);
   const grid = new Map();
